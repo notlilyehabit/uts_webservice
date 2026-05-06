@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>UTS Toko Grosir - LOTTE Mart</title>
+    <style>
+        /* Warna Utama: Purple (#800080) */
+        body { font-family: 'Segoe UI', sans-serif; margin: 20px; background-color: #f4f4f4; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        
+        /* Navigasi Role */
+        .role-selector { text-align: center; margin-bottom: 15px; padding: 8px; background: #fff; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .role-selector button { padding: 8px 15px; margin: 0 4px; border: none; border-radius: 4px; cursor: pointer; transition: 0.2s; font-weight: bold; color: white; }
+        .btn-role-admin { background: #800080; }
+        .btn-role-pegawai { background: #9932CC; }
+        .btn-role-customer { background: #BA55D3; }
+        .role-selector button:hover { opacity: 0.8; transform: translateY(-1px); }
+
+        /* Header LOTTE Mart */
+        .shop-header { text-align: center; margin-bottom: 20px; }
+        .shop-header h1 { color: #800080; margin: 0; font-size: 2.2em; letter-spacing: 1px; }
+        .shop-header p { color: #777; margin-top: 2px; font-size: 0.9em; font-style: italic; }
+        
+        h2 { color: #333; border-left: 5px solid #800080; padding-left: 12px; margin-bottom: 15px; font-size: 1.2em; }
+        
+        /* Form & Input */
+        .form-box { display: none; margin-bottom: 20px; padding: 15px; background: #fdf5fd; border: 1px solid #ead1ea; border-radius: 6px; gap: 8px; }
+        .form-box input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 110px; }
+        .btn-simpan { padding: 8px 20px; background: #800080; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-simpan:hover { background: #660066; }
+
+        /* Tabel */
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        th, td { border: 1px solid #eee; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #800080; color: white; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+        tr:nth-child(even) { background-color: #faf7fa; }
+        tr:hover { background-color: #f5edf5; }
+        
+        .btn-hapus { background: #9370DB; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 4px; font-size: 12px; }
+        .btn-hapus:hover { background: #800080; }
+    </style>
+</head>
+<body>
+
+<div class="role-selector">
+    <strong>Login Sebagai: </strong>
+    <button class="btn-role-admin" onclick="switchRole('admin')">Admin</button>
+    <button class="btn-role-pegawai" onclick="switchRole('pegawai')">Pegawai</button>
+    <button class="btn-role-customer" onclick="switchRole('customer')">Customer</button>
+</div>
+
+<div class="container">
+    <div class="shop-header">
+        <h1>LOTTE Mart</h1>
+        <p>Sistem Pengelolaan Produk & Stok Terpusat</p>
+    </div>
+
+    <h2 id="view-title">Tampilan: Customer</h2>
+
+    <!-- Form Input Admin -->
+    <div id="form-admin" class="form-box">
+        <div style="width: 100%; margin-bottom: 5px; color: #800080; font-weight: bold; font-size: 14px;">Tambah Stok Baru:</div>
+        <input type="text" id="nama_produk" placeholder="Nama Produk">
+        <input type="number" id="stok" placeholder="Stok">
+        <input type="number" id="harga" placeholder="Harga (Rp)">
+        <button class="btn-simpan" onclick="tambahData()">Simpan</button>
+    </div>
+
+    <table id="tabelProduk">
+        <thead>
+            <tr>
+                <th width="50">ID</th>
+                <th>Nama Produk</th>
+                <th width="80">Stok</th>
+                <th width="130">Harga</th>
+                <th id="aksi-header" style="display:none;" width="80">Opsi</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    let roleAktif = 'customer';
+    const namaFilePHP = 'UTS_TOKO_Grosir_230119021.php'; 
+
+    function switchRole(role) {
+        roleAktif = role;
+        const title = document.getElementById('view-title');
+        const formAdmin = document.getElementById('form-admin');
+        const aksiHeader = document.getElementById('aksi-header');
+
+        if (role === 'admin') {
+            title.innerText = "Tampilan: Admin (Input Data)";
+            formAdmin.style.display = 'flex';
+            aksiHeader.style.display = 'table-cell';
+        } else if (role === 'pegawai') {
+            title.innerText = "Tampilan: Pegawai (Akses Produk)";
+            formAdmin.style.display = 'none';
+            aksiHeader.style.display = 'table-cell';
+        } else {
+            title.innerText = "Tampilan: Customer (Melihat Stok)";
+            formAdmin.style.display = 'none';
+            aksiHeader.style.display = 'none';
+        }
+        muatData();
+    }
+
+    function muatData() {
+        fetch(namaFilePHP)
+            .then(res => res.json())
+            .then(data => {
+                let html = '';
+                data.forEach(item => {
+                    html += `<tr>
+                                <td>${item.id}</td>
+                                <td>${item.nama_produk}</td>
+                                <td>${item.stok}</td>
+                                <td>Rp ${parseInt(item.harga).toLocaleString('id-ID')}</td>`;
+                    
+                    if (roleAktif === 'admin' || roleAktif === 'pegawai') {
+                        html += `<td><button class="btn-hapus" onclick="hapusData(${item.id})">Hapus</button></td>`;
+                    }
+                    html += `</tr>`;
+                });
+                document.querySelector('#tabelProduk tbody').innerHTML = html;
+            });
+    }
+
+    function tambahData() {
+        let nama = document.getElementById('nama_produk').value;
+        let stok = document.getElementById('stok').value;
+        let harga = document.getElementById('harga').value;
+
+        if(!nama || !stok || !harga) return alert("Lengkapi data!");
+
+        let formData = new FormData();
+        formData.append('nama_produk', nama);
+        formData.append('stok', stok);
+        formData.append('harga', harga);
+
+        fetch(namaFilePHP, { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(res => {
+                alert(res.message);
+                document.getElementById('nama_produk').value = '';
+                document.getElementById('stok').value = '';
+                document.getElementById('harga').value = '';
+                muatData();
+            });
+    }
+
+    function hapusData(id) {
+        if (confirm("Hapus data ID " + id + "?")) {
+            let formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('id', id);
+            fetch(namaFilePHP, { method: 'POST', body: formData }).then(() => muatData());
+        }
+    }
+
+    switchRole('customer');
+</script>
+</body>
+</html>
